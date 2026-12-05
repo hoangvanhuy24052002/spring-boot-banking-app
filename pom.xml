@@ -12,8 +12,8 @@
 	<groupId>com.example</groupId>
 	<artifactId>CSIS3275_Group3_project</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>CSIS3275_Group3_project</name>
-	<description>Demo project for Spring Boot</description>
+	<name>spring-boot-banking-app</name>
+	<description>Online banking web application built with Spring Boot, Spring Security and Spring Data JPA</description>
 	<properties>
 		<java.version>17</java.version>
 	</properties>
@@ -63,28 +63,22 @@
 			<artifactId>spring-boot-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
-	<dependency>
-    <groupId>org.seleniumhq.selenium</groupId>
-    <artifactId>selenium-java</artifactId>
-<<<<<<< HEAD
-    <version>3.141.0</version>
-	</dependency>
-
-
-=======
-    <version>4.15.0</version>
-</dependency>
->>>>>>> 991ba7ced4ca35597ede1b4f4e963c1eb2dbfa01
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-java</artifactId>
+			<version>4.15.0</version>
+			<scope>test</scope>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.security</groupId>
 			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
-		
+
 		<dependency>
-		    <groupId>org.webjars</groupId>
-		    <artifactId>bootstrap</artifactId>
-		    <version>4.0.0-2</version>
+			<groupId>org.webjars</groupId>
+			<artifactId>bootstrap</artifactId>
+			<version>4.0.0-2</version>
 		</dependency>
 	</dependencies>
 

@@ -22,15 +22,16 @@ import java.util.Map;
 
 @Controller
 public class InvestController_Cqu_81 {
-	
-	@Autowired 
+
+	@Autowired
 	private CreditServiceImpl creditService;
-	
+
 	@Autowired
 	CreditTransServiceImpl creditTransService;
 
 
-    private String apiKey = "ZYM7CUCE7B1VJIIX";
+    @Value("${alphavantage.apikey}")
+    private String apiKey;
     private final RestTemplate restTemplate = new RestTemplate();
     //public long CreditID;
 
@@ -49,12 +50,12 @@ public class InvestController_Cqu_81 {
     @SuppressWarnings("unchecked")
     @PostMapping("/invest-page")
     public String fetchData(@RequestParam String symbol, Model model) {
-    	
+
         try {
-        	
-        	
+
+
         	 symbol = symbol.toUpperCase();
-        	 
+
             // Fetching overview data
             String overviewUrl = "https://www.alphavantage.co/query?function=OVERVIEW&symbol=" + symbol + "&apikey=" + apiKey;
             Map<String, String> overviewData = restTemplate.getForObject(overviewUrl, Map.class);
@@ -81,12 +82,12 @@ public class InvestController_Cqu_81 {
         model.addAttribute("symbol", symbol);
         return "investment";
     }
-    
-    
+
+
     @PostMapping("/invest/add/{creditId}")
     public String invest(@RequestParam Float price, Model model, @PathVariable Long creditId, @RequestParam int shares) {
-    		    	
-    		
+
+
     		CreditTrans_group3 newTran = new CreditTrans_group3();
     		Credit_group3 credit = creditService.readSingleCreditAccount(creditId);
     		newTran.setCredit(credit);
@@ -96,7 +97,7 @@ public class InvestController_Cqu_81 {
     		newTran.setAmount(price * shares);
     		newTran.setRefunded(false);
     		creditTransService.createCreditTransaction(newTran);
-    		
+
 
         return "redirect:/user-page";
     }
