@@ -8,19 +8,130 @@ This was built as a **3-person team project** for the CSIS 3275 course at Dougla
 
 ## Screenshots
 
-| Sign in | Customer dashboard |
-|---|---|
-| ![Sign-in page](docs/screenshots/login.png) | ![Customer dashboard with accounts, credit cards, loans and transfers](docs/screenshots/customer-dashboard.png) |
-| **Edit profile** | **Stock lookup and investing** |
-| ![User info edit form](docs/screenshots/edit-profile.png) | ![Stock search and buy shares page](docs/screenshots/invest-stocks.png) |
+Each screenshot is followed by the page's URL, what you see, how to use it, and what the code does behind the scenes.
 
-**Admin dashboard.** Every user, bank account, credit card and loan in one place, with transaction, refund and terminate actions:
+### 1. Sign in (`/login`)
+<img src="docs/screenshots/login.png" alt="Sign-in page" width="700">
 
+**What you see:** an email field, a password field, a **Signup** link and a **Login** button.
+
+**How to use it:**
+1. Enter the email and password of an existing account, for example `user@fake.com` / `password` (customer) or `admin@fake.com` / `password` (admin).
+2. Click **Login**.
+3. New users click **Signup** (`/register`) and fill in first name, last name, email and password. The new account always gets the role **USER**. Afterwards you're sent back to this page to log in.
+
+**Behind the scenes:**
+- Spring Security's form login posts the form to `/login`.
+- `CustomUserDetailsService_group3` loads the user from the `USERS` table by email. `BCryptPasswordEncoder` compares the typed password with the stored hash, so plain-text passwords are never stored or compared.
+- On success, `SuccessHandler_group3` reads the user's role and redirects:
+  - **ADMIN** → `/admin-page`
+  - **USER** → `/user-page`
+  - anything else → `/error`
+- Wrong credentials keep you on the login page.
+- **Logout** (`/logout`) ends the session and returns you to `/login?logout`.
+
+### 2. Customer dashboard (`/user-page`)
+<img src="docs/screenshots/customer-dashboard.png" alt="Customer dashboard" width="700">
+
+**What you see:** a top menu (**Accounts**, **Profile & Account Settings**, **Financial Advising**, **Logout**), a greeting with your email, and four panels.
+
+| Panel | What it shows | Button |
+|---|---|---|
+| **Banking Accounts** | Each checking and savings account, plus the **Total** of their balances | **Open a Banking Account**: choose *Checking* (transfer limit $1,000) or *Savings* (transfer limit $2,000). New accounts start at $0. |
+| **Credit Cards** | Each card, plus the **Total** owed across all cards | **Open a Credit Card**: choose *Cashback* (limit $3,000) or *Rewards* (limit $5,000). New cards start at $0. |
+| **Loans** | Each loan, plus the **Total** still to repay | **Open a Loan**: choose *Car* (3% per year) or *Home* (7.5% per year), the amount and the term in years |
+| **Transfer Money Between Accounts** | A *From Account* list, a *To Account* list and an *Amount* field | **Submit** |
+
+**How a loan total is calculated:** simple interest, **total = amount + amount × rate × years**. For example, a $15,000 car loan over 4 years at 3% gives 15,000 + 1,800 = **$16,800**.
+
+**Transfer rules**, from `UserController_group3.handleFormSubmission()` at `POST /user-page/transfer`:
+- **Bank → bank:** the money leaves one account and arrives in the other. The app records a *sender* transaction and a *receiver* transaction.
+- **Bank → credit card:** pays down the card.
+- **Credit card → bank:** moves money from the card into a bank account, like a cash advance.
+- **Credit card → credit card:** **blocked**, with the message *"It is forbidden to transfer between two credit accounts"*.
+- **Same account on both sides:** **blocked**, with the message *"from and to accounts are the same"*.
+
+Click any account to open its **transaction history** (`/user-page/banking/transactions`, `/credit/transactions` or `/loan/transactions`). From there, **Add transaction** records a deposit, withdrawal, purchase or payment.
+
+This screenshot shows a brand-new customer, so every total is 0.0. Log in as `user@fake.com` to see sample accounts and transactions.
+
+### 3. Edit profile (`/profile` → `/profileEdit`)
+<img src="docs/screenshots/edit-profile.png" alt="User info edit form" width="700">
+
+**What you see:** the *User Info Edit Form*, pre-filled with your current first name, last name, phone number, date of birth (date picker) and address.
+
+**How to use it:**
+1. In the top menu, click **Profile & Account Settings** (`/profile`) to see your details.
+2. Click **Edit user information** to open this form (`POST /profileEdit`).
+3. Change any field and click **Submit**.
+4. You're sent back to `/profile` with the new details.
+
+**Behind the scenes:** the form posts to `/change`. Spring binds the fields into a `User_group3` object, and `UserRepository_group3.updateProfile()` writes them to the `USERS` table. The logged-in user always comes from the Spring Security context, never from the form, so you can only edit your own profile.
+
+*I built this page and its save flow.*
+
+### 4. Stock lookup and investing (`/invest-page?credit_id=…`)
+<img src="docs/screenshots/invest-stocks.png" alt="Stock search and buy shares page" width="700">
+
+**What you see:** a *Search Stock* box with **Submit**, then a price box, a *Number of Shares* box and **BUY SHARES**.
+
+**How to use it:**
+1. In the top menu, click **Financial Advising**. The page opens linked to your **first credit card** (the `credit_id` in the URL). You need at least one card first.
+2. Type a stock symbol, such as `IBM`, and click **Submit**.
+3. The app shows the company's name, exchange and currency, and fills the price box with the latest price.
+4. Enter a number of shares and click **BUY SHARES**.
+5. You're returned to the dashboard. The card's balance has gone up by **price × shares**, and the card's history has a new **Purchase** transaction with the description *"Investment"*.
+
+**Behind the scenes:** `InvestController_Cqu_81` calls the **Alpha Vantage** API twice with Spring's `RestTemplate`:
+- `OVERVIEW` returns the company details.
+- `GLOBAL_QUOTE` returns the price.
+
+The API key comes from the `ALPHAVANTAGE_API_KEY` environment variable. Without one, it uses the public `demo` key, which only works for a few symbols. When the API's free limit is reached, the page shows *"API only allows 25 requests per day"*.
+
+### 5. Admin dashboard (`/admin-page`)
 <img src="docs/screenshots/admin-dashboard.png" alt="Admin dashboard" width="600">
 
-**H2 database console.** The in-memory tables behind the app (`USERS`, `BANKING`, `CREDIT`, `LOAN` and their `_TRANS` transaction tables):
+**Who can open it:** only users with the **ADMIN** role. `SecurityConfig_group3` protects the URL with `hasAuthority("ADMIN")`, so a customer who types it in is refused.
 
+**What you see:** four tables covering every account in the bank.
+
+| Table | Columns | Actions |
+|---|---|---|
+| **List of Users** | ID, Email, Role (ADMIN/USER) | Terminate *(placeholder, not connected yet)* |
+| **Banking Accounts** | ID, Holder ID (the owner's user ID), Type, Name, Balance | **Transactions**, **Terminate** |
+| **Credit Card Accounts** | ID, Holder ID, Type, Credit Limit, Balance | **Transactions**, **Terminate** |
+| **Loans** | ID, Holder ID, Loan Type, Amount, Rate, Loan Term, Total to be paid | **Transactions** |
+
+**What the actions do:**
+- **Transactions:** opens the account's full history. On a bank or credit card account, each purchase or withdrawal has a **Refund** button.
+- **Refund on a bank account:** adds the amount back to the balance, marks the original transaction as refunded, and records a new **Refund** transaction.
+- **Refund on a credit card:** takes the amount off the card's balance and marks the purchase as refunded.
+- **Terminate on an account:** deletes it, but **only if its balance is 0 or less**. Accounts with money in them are left open.
+- **Password Reset:** the link at the bottom (`/password`) lets the admin pick any user's email from a list and set a new password for them. The password must be typed twice, both entries must match, and it must be at least 8 characters. Otherwise the page shows *"Passwords do not match"* or *"Password must be at least 8 characters"*. The new password is stored as a BCrypt hash.
+
+*I connected the transactions, refund and terminate buttons to their actions.*
+
+### 6. H2 database console (`/h2-console`)
 <img src="docs/screenshots/h2-console.png" alt="H2 console showing the BANKING table" width="600">
+
+**What you see:** the database's tables on the left, an SQL box on the right, and the query results underneath. This screenshot shows `SELECT * FROM BANKING;`.
+
+**How to use it:**
+1. Open `/h2-console` and enter JDBC URL `jdbc:h2:mem:testdb`, user `sa` and password `password`.
+2. Click a table name to insert a query.
+3. Click **Run**.
+
+**How the tables fit together:**
+
+| Table | Key columns | Linked to |
+|---|---|---|
+| `USERS` | email, password (BCrypt hash), role, first/last name, phone, address | n/a |
+| `BANKING` | balance, name, transfer_limit, type | `USER_ID` → `USERS` |
+| `CREDIT` | balance, interest, name, transfer (the credit limit), type | `USER_ID` → `USERS` |
+| `LOAN` | amount, loan_term, rate, total_to_be_paid, type | `USER_ID` → `USERS` |
+| `BANKING_TRANS`, `CREDIT_TRANS`, `LOAN_TRANS` | type, amount, description, refunded | Each points to its account |
+
+Each row in `BANKING` matches a row in the admin dashboard's *Banking Accounts* table. For example, row 3 (*Hoang van Huy*, Checking, 0.0, user 3) is the account opened in the customer screenshot. The database is **in-memory**, so restarting the app resets it to the demo data in `data.sql`.
 
 ---
 
@@ -187,3 +298,5 @@ The original team repository is [TrevorFawcett/CSIS3275_Group3_project](https://
 - Restrict admin-only actions (refunds, closing accounts) to the `ADMIN` role at the URL level
 - Add unit tests for the service layer with JUnit and Mockito
 - Containerise the app with Docker and deploy a live demo
+- Check balances and transfer limits before a transfer goes through (right now any amount is accepted)
+- Connect the admin's "Terminate" button for users (it is a placeholder today)
