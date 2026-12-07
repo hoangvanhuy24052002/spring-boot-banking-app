@@ -6,6 +6,24 @@ This was built as a **3-person team project** for the CSIS 3275 course at Dougla
 
 ---
 
+## Screenshots
+
+| Sign in | Customer dashboard |
+|---|---|
+| ![Sign-in page](docs/screenshots/login.png) | ![Customer dashboard with accounts, credit cards, loans and transfers](docs/screenshots/customer-dashboard.png) |
+| **Edit profile** | **Stock lookup and investing** |
+| ![User info edit form](docs/screenshots/edit-profile.png) | ![Stock search and buy shares page](docs/screenshots/invest-stocks.png) |
+
+**Admin dashboard.** Every user, bank account, credit card and loan in one place, with transaction, refund and terminate actions:
+
+<img src="docs/screenshots/admin-dashboard.png" alt="Admin dashboard" width="600">
+
+**H2 database console.** The in-memory tables behind the app (`USERS`, `BANKING`, `CREDIT`, `LOAN` and their `_TRANS` transaction tables):
+
+<img src="docs/screenshots/h2-console.png" alt="H2 console showing the BANKING table" width="600">
+
+---
+
 ## Features
 
 **Authentication and security**
@@ -91,6 +109,24 @@ Then open **http://localhost:8080**.
 | Customer | `user@fake.com` | `password` |
 
 The customer account is pre-loaded with sample checking, savings, credit card and loan accounts and some transactions.
+
+### How to use the app
+
+**As a customer** (`user@fake.com` / `password`):
+1. Open **http://localhost:8080/login**, sign in, and you land on the **customer dashboard** (`/user-page`).
+2. **Banking Accounts, Credit Cards and Loans** each show a total. Click an account to see its **transaction history**, or use **Open a Banking Account / Credit Card / Loan** to create a new one.
+3. **Transfer Money Between Accounts:** choose a *From* and a *To* account, enter an amount and click **Submit**. Some transfers are refused on purpose, for example from one credit card to another.
+4. **Profile & Account Settings** opens the edit form for your name, phone number, date of birth and address.
+5. **Financial Advising** opens the stock page. Search a symbol (`IBM` works with the demo key), then enter a number of shares and click **Buy Shares**. The purchase is charged to the chosen credit card.
+6. Click **Logout** when you're done.
+
+**As an admin** (`admin@fake.com` / `password`):
+1. Sign in at **/login**. Admins are sent to the **Admin Dashboard** (`/admin-page`). A customer who tries to open this page is refused.
+2. The **List of Users** shows each user's email and role. **Banking Accounts**, **Credit Card Accounts** and **Loans** list every account with its holder and balance.
+3. **Transactions** opens that account's history, where purchases and withdrawals can be **refunded**.
+4. **Terminate** closes a user or an account.
+
+**Sign up:** on the sign-in page, click **Signup** to register a new customer. The password is stored as a BCrypt hash, which you can check in the `USERS` table in the H2 console.
 
 ### Database console
 
