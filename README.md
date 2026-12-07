@@ -4,6 +4,8 @@ An online banking web application built with **Java 17** and **Spring Boot 3**. 
 
 This was built as a **3-person team project** for the CSIS 3275 course at Douglas College (New Westminster, BC, Canada) between October and December 2023. The sections below explain what the app does, how to run it and which parts I built.
 
+Link: https://sb-banking-app-tau.vercel.app
+
 ---
 
 ## Screenshots
