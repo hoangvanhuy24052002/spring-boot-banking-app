@@ -260,6 +260,24 @@ export ALPHAVANTAGE_API_KEY=your-key
 
 Without a key, the app falls back to Alpha Vantage's public `demo` key, which only returns data for a few symbols.
 
+### Run with Docker
+
+```bash
+docker build -t banking-app .
+docker run -p 8080:8080 banking-app
+```
+
+In the container, the H2 console is turned off for safety, because it can run any SQL against the database.
+
+### Live demo on Vercel
+
+The app is deployed from the `Dockerfile` with Vercel's Container runtime:
+1. On vercel.com, click **Add New → Project** and import this GitHub repository. Vercel detects the root `Dockerfile` and picks the **Container** preset.
+2. Under **Environment Variables**, add `PORT` = `8080`. You can also add `ALPHAVANTAGE_API_KEY` for full stock data.
+3. Click **Deploy**.
+
+Because the database is in-memory, the demo resets to the sample data every time the app restarts. On Vercel this happens after a few minutes with no visitors, and the first visit after that takes a few seconds while Spring Boot starts.
+
 ### Tests
 
 ```bash
